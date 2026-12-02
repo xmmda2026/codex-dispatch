@@ -438,7 +438,7 @@ main() {
             status="done"
         fi
         jq -n --arg status "$status" --arg session "$TMUX_SESSION" --arg workdir "$WORKDIR" \
-            --argjson total "$TOTAL_TASKS" --argjson success "$SUCCESS_COUNT" \
+            --argjson total "$expected_success" --argjson success "$SUCCESS_COUNT" \
             --argjson failed "$FAILED_COUNT" --argjson timeout "$TIMEOUT_COUNT" \
             '{status:$status, tmux_session:$session, workdir:$workdir, total:$total, success:$success, failed:$failed, timeout:$timeout, completed_at:(now|todateiso8601)}' \
             > "${RESULT_FILE}.tmp" && mv "${RESULT_FILE}.tmp" "$RESULT_FILE"
