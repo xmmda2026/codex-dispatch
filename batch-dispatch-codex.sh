@@ -433,7 +433,8 @@ main() {
 
     if [[ -n "$RESULT_FILE" ]]; then
         local status="failed"
-        if [[ "$FAILED_COUNT" -eq 0 && "$TIMEOUT_COUNT" -eq 0 && "$SUCCESS_COUNT" -eq "$TOTAL_TASKS" ]]; then
+        local expected_success=$((TOTAL_TASKS - START_INDEX + 1))
+        if [[ "$FAILED_COUNT" -eq 0 && "$TIMEOUT_COUNT" -eq 0 && "$SUCCESS_COUNT" -eq "$expected_success" ]]; then
             status="done"
         fi
         jq -n --arg status "$status" --arg session "$TMUX_SESSION" --arg workdir "$WORKDIR" \
