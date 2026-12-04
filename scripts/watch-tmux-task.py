@@ -62,6 +62,11 @@ def capture(socket: str, session: str) -> tuple[bool, str]:
     return result.returncode == 0, result.stdout
 
 
+def has_completion_marker(output: str, marker: str) -> bool:
+    """Match only a standalone final-marker line, never a prompt mention."""
+    return re.search(rf"(?m)^[ \t]*{re.escape(marker)}[ \t]*$", output) is not None
+
+
 def send_completion_marker_reminder(socket: str, session: str, marker: str) -> bool:
     """Ask this task's own tmux session to emit its exact terminal marker once."""
     reminder = (
@@ -188,11 +193,11 @@ def main() -> int:
                 return 1
         else:
             missing_since = None
-            if marker in output:
+            if has_completion_marker(output, marker):
                 # Require the same marker one second later, avoiding a partial capture race.
                 time.sleep(1)
                 confirmed, confirmed_output = capture(args.tmux_socket, args.tmux_session)
-                if confirmed and marker in confirmed_output:
+                if confirmed and has_completion_marker(confirmed_output, marker):
                     finish(meta_path, task_path, args.task_id, "done", "completion_marker_confirmed", confirmed_output, log_path)
                     return 0
             elif re.search(r"(?<![A-Z0-9_:])TASK_COMPLETE(?![A-Z0-9_:])", output):
