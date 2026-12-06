@@ -200,12 +200,6 @@ def main() -> int:
                 if confirmed and has_completion_marker(confirmed_output, marker):
                     finish(meta_path, task_path, args.task_id, "done", "completion_marker_confirmed", confirmed_output, log_path)
                     return 0
-            elif re.search(r"(?<![A-Z0-9_:])TASK_COMPLETE(?![A-Z0-9_:])", output):
-                if claim_completion_marker_reminder(meta_path, args.task_id):
-                    if send_completion_marker_reminder(args.tmux_socket, args.tmux_session, marker):
-                        append_log(log_path, "sent one-time completion marker reminder")
-                    else:
-                        append_log(log_path, "failed to send completion marker reminder")
         elapsed = time.monotonic() - started
         time.sleep(2 if elapsed < 30 else 10)
 
