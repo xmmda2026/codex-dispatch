@@ -413,19 +413,20 @@ def run_tmux(args: argparse.Namespace) -> int:
         *codex_model_args(args),
         "-c",
         'shell_environment_policy.inherit="core"',
+        "-c",
+        "shell_environment_policy.ignore_default_excludes=false",
         "-C",
         cwd,
     ]
     # Codex commands can run through an executor that is not a direct child
-    # of this process.  Set the non-sensitive dispatcher contract explicitly
-    # instead of relying on inherited process state, and allowlist only those
-    # values so credentials such as OPENAI_API_KEY remain unavailable.
+    # of this process. Set the non-sensitive dispatcher contract explicitly
+    # instead of relying on inherited process state. The core baseline keeps
+    # PATH and other normal shell variables; automatic exclusions keep
+    # credentials such as OPENAI_API_KEY unavailable.
     for var_name, var_val in coding_agent_vars.items():
         if not var_val:
             continue
         cmd_parts += [
-            "-c",
-            f'shell_environment_policy.filters.{var_name}="include"',
             "-c",
             f"shell_environment_policy.set.{var_name}={json.dumps(var_val)}",
         ]
