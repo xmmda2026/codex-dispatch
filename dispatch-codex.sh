@@ -139,9 +139,9 @@ openclaw message send --channel feishu --target \"${FEISHU_TARGET}\" --message \
 
 即使任务失败，也必须发送失败原因和已完成的阶段信息。这是强制要求，不可省略。
 
-5. 出错脚本修复、验证与 git 提交：任务结束前，对执行过程中出错的脚本进行修复；修复后必须重新运行验证，确认输出符合预期才算完成，禁止只修改不验证。凡是修复了脚本，验证通过后必须进入 /root/.openclaw 仓库，检查 git status 和 git diff，只提交本次修复涉及的文件，创建 git commit，并 push 到远程仓库。禁止提交无关改动、密钥文件、临时文件或大产物；若提交或 push 失败，必须在飞书失败通知中说明原因。**重要：执行 git add/commit/push 时必须使用 flock 排队锁**，避免多 agent 并行操作同一仓库导致 index.lock 冲突：
+5. 出错脚本修复、验证与 git 提交：任务结束前，对执行过程中出错的脚本进行修复；修复后必须重新运行验证，确认输出符合预期才算完成，禁止只修改不验证。凡是修复了脚本，验证通过后必须进入 /root/.openclaw 仓库，检查 git status 和 git diff，只提交本次修复涉及的文件，创建 git commit，并仅 push 到远程仓库的 main 分支（git push origin main），禁止推送到非 main 分支。禁止提交无关改动、密钥文件、临时文件或大产物；若提交或 push 失败，必须在飞书失败通知中说明原因。**重要：执行 git add/commit/push 时必须使用 flock 排队锁**，避免多 agent 并行操作同一仓库导致 index.lock 冲突：
    \`\`\`bash
-   flock /root/.openclaw/.git/git-commit.lock bash -c 'cd /root/.openclaw && git add <文件> && git commit --no-verify -m \"消息\" && git push origin master'
+   flock /root/.openclaw/.git/git-commit.lock bash -c 'cd /root/.openclaw && git add <文件> && git commit --no-verify -m \"消息\" && git push origin main'
    \`\`\`
    如果获取锁超时（默认等 120 秒），说明其他 agent 正在 commit，等待后重试即可。
 
