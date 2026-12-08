@@ -90,9 +90,15 @@ if [ -z "$CDP_PORT" ] && [ -n "$DISPATCH_CONFIG" ] && [ -f "$DISPATCH_CONFIG" ];
     CDP_PORT="$(jq -r '.default_cdp // empty' "$DISPATCH_CONFIG")"
 fi
 
-if [ -n "$CDP_PORT" ] && ! [[ "$CDP_PORT" =~ ^[0-9]+$ ]]; then
-    echo "Error: --cdp must be a numeric port" >&2
-    exit 1
+if [ -n "$CDP_PORT" ]; then
+    if ! [[ "$CDP_PORT" =~ ^[0-9]+$ ]]; then
+        echo "Error: --cdp must be a numeric port" >&2
+        exit 1
+    fi
+    if (( 10#$CDP_PORT < 1 || 10#$CDP_PORT > 65535 )); then
+        echo "Error: --cdp must be between 1 and 65535" >&2
+        exit 1
+    fi
 fi
 
 if [ -z "$FEISHU_TARGET" ]; then

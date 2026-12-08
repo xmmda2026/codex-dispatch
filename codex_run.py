@@ -387,6 +387,7 @@ def run_tmux(args: argparse.Namespace) -> int:
         "CODING_AGENT_TMUX_SESSION": os.environ.get("CODING_AGENT_TMUX_SESSION", ""),
         "CODING_AGENT_WORKDIR": os.environ.get("CODING_AGENT_WORKDIR", ""),
         "FEISHU_TARGET": os.environ.get("FEISHU_TARGET", ""),
+        "CDP_PORT": os.environ.get("CDP_PORT", ""),
     }
     for var_name, var_val in coding_agent_vars.items():
         if var_val:
