@@ -63,8 +63,10 @@ def capture(socket: str, session: str) -> tuple[bool, str]:
 
 
 def has_completion_marker(output: str, marker: str) -> bool:
-    """Match only a standalone final-marker line, never a prompt mention."""
-    return re.search(rf"(?m)^[ \t]*{re.escape(marker)}[ \t]*$", output) is not None
+    """Match a standalone final-marker line, including Codex TUI's bullet prefix."""
+    return re.search(
+        rf"(?m)^[ \t]*(?:•[ \t]+)?{re.escape(marker)}[ \t]*$", output
+    ) is not None
 
 
 def send_completion_marker_reminder(socket: str, session: str, marker: str) -> bool:
@@ -151,6 +153,10 @@ def finish(meta_path: Path, task_path: Path, task_id: str, status: str, reason: 
         fcntl.flock(lock_handle.fileno(), fcntl.LOCK_UN)
         lock_handle.close()
     append_log(log_path, f"terminal status={status} reason={reason}")
+    if status in {"done", "failed"}:
+        resume = "/root/.openclaw/skills/website-create/scripts/resume_controller.py"
+        if Path(resume).is_file():
+            subprocess.run([sys.executable, resume, str(task_path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
 
 
 def main() -> int:
