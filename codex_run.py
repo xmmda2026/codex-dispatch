@@ -411,9 +411,24 @@ def run_tmux(args: argparse.Namespace) -> int:
     cmd_parts = [
         args.codex_bin,
         *codex_model_args(args),
+        "-c",
+        'shell_environment_policy.inherit="core"',
         "-C",
         cwd,
     ]
+    # Codex commands can run through an executor that is not a direct child
+    # of this process.  Set the non-sensitive dispatcher contract explicitly
+    # instead of relying on inherited process state, and allowlist only those
+    # values so credentials such as OPENAI_API_KEY remain unavailable.
+    for var_name, var_val in coding_agent_vars.items():
+        if not var_val:
+            continue
+        cmd_parts += [
+            "-c",
+            f'shell_environment_policy.filters.{var_name}="include"',
+            "-c",
+            f"shell_environment_policy.set.{var_name}={json.dumps(var_val)}",
+        ]
     if args.yolo:
         cmd_parts += ["--dangerously-bypass-approvals-and-sandbox"]
     else:
