@@ -19,6 +19,8 @@
 #   --tmux                   使用 tmux 交互模式
 #   --no-tmux                使用 headless 模式（默认）
 #   --tmux-session NAME      tmux 会话名（默认: codex-agent）
+#   --website-create-run-id ID   Website Create 顶层运行标识（必须与 role 同时提供）
+#   --website-create-role ROLE   code-before、game-refactor 或 code-after
 
 set -euo pipefail
 
@@ -52,6 +54,8 @@ MODEL=""
 ENABLE_TMUX="1"
 TMUX_SESSION_NAME=""
 DISPATCH_CONFIG="${DISPATCH_CONFIG:-}"
+WEBSITE_CREATE_RUN_ID=""
+WEBSITE_CREATE_ROLE=""
 
 # Parse args
 while [[ $# -gt 0 ]]; do
@@ -70,6 +74,8 @@ while [[ $# -gt 0 ]]; do
         --tmux) ENABLE_TMUX="1"; shift;;
         --no-tmux) ENABLE_TMUX=""; shift;;
         --tmux-session) TMUX_SESSION_NAME="$2"; shift 2;;
+        --website-create-run-id) WEBSITE_CREATE_RUN_ID="$2"; shift 2;;
+        --website-create-role) WEBSITE_CREATE_ROLE="$2"; shift 2;;
         *) echo "Unknown option: $1" >&2; exit 1;;
     esac
 done
@@ -77,6 +83,21 @@ done
 if [ -z "$PROMPT" ]; then
     echo "Error: --prompt is required" >&2
     exit 1
+fi
+
+if [ -n "$WEBSITE_CREATE_RUN_ID" ] || [ -n "$WEBSITE_CREATE_ROLE" ]; then
+    if [ -z "$WEBSITE_CREATE_RUN_ID" ] || [ -z "$WEBSITE_CREATE_ROLE" ]; then
+        echo "Error: --website-create-run-id and --website-create-role must be provided together" >&2
+        exit 1
+    fi
+    if ! [[ "$WEBSITE_CREATE_RUN_ID" =~ ^[a-z0-9-]+$ ]]; then
+        echo "Error: --website-create-run-id must contain only lowercase letters, digits, and hyphens" >&2
+        exit 1
+    fi
+    case "$WEBSITE_CREATE_ROLE" in
+        code-before|game-refactor|code-after) ;;
+        *) echo "Error: invalid --website-create-role: $WEBSITE_CREATE_ROLE" >&2; exit 1;;
+    esac
 fi
 
 # Locate the config before resolving runtime defaults. An explicit --cdp or
@@ -284,7 +305,9 @@ jq -n \
     --arg run_mode "$RUN_MODE" \
     --arg tmux_session "$TMUX_SESSION" \
     --arg tmux_socket "$TMUX_SOCKET" \
-    '{task_name: $name, task_id: $task_id, completion_marker: $completion_marker, feishu_target: $target, cdp_port: $cdp_port, callback_session: $session, prompt: $prompt, prompt_file: $prompt_file, effective_prompt: $effective_prompt, model: $model, workdir: $workdir, started_at: $ts, run_mode: $run_mode, tmux_session: $tmux_session, tmux_socket: $tmux_socket, status_writer: (if $run_mode == "tmux" then "tmux-watcher" else "notify-hook" end), status: "running"}' \
+    --arg website_create_run_id "$WEBSITE_CREATE_RUN_ID" \
+    --arg website_create_role "$WEBSITE_CREATE_ROLE" \
+    '{task_name: $name, task_id: $task_id, completion_marker: $completion_marker, feishu_target: $target, cdp_port: $cdp_port, callback_session: $session, prompt: $prompt, prompt_file: $prompt_file, effective_prompt: $effective_prompt, model: $model, workdir: $workdir, started_at: $ts, run_mode: $run_mode, tmux_session: $tmux_session, tmux_socket: $tmux_socket, status_writer: (if $run_mode == "tmux" then "tmux-watcher" else "notify-hook" end), status: "running"} + (if $website_create_run_id == "" then {} else {website_create_orchestration: {run_id: $website_create_run_id, role: $website_create_role}} end)' \
     > "$META_FILE"
 
 if [ -n "$SESSION_DIR" ] && [ "$SESSION_DIR" != "$RESULT_DIR" ]; then

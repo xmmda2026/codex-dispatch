@@ -156,7 +156,7 @@ def finish(meta_path: Path, task_path: Path, task_id: str, status: str, reason: 
     if status in {"done", "failed"}:
         resume = "/root/.openclaw/skills/website-create/scripts/resume_controller.py"
         if Path(resume).is_file():
-            subprocess.run([sys.executable, resume, str(task_path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+            subprocess.run([sys.executable, resume, "--task-result", str(task_path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
 
 
 def main() -> int:
