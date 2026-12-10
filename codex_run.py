@@ -442,6 +442,11 @@ def run_tmux(args: argparse.Namespace) -> int:
         if args.sandbox:
             cmd_parts += ["-s", args.sandbox]
 
+    if args.resume:
+        cmd_parts += ["resume", args.resume]
+        if prompt:
+            cmd_parts.append(prompt)
+
     launch = f"cd {shlex.quote(cwd)} && " + " ".join(shlex.quote(p) for p in cmd_parts)
     subprocess.check_call(tmux_cmd(socket_path, "send-keys", "-t", target, "-l", "--", launch))
     subprocess.check_call(tmux_cmd(socket_path, "send-keys", "-t", target, "Enter"))
@@ -458,7 +463,7 @@ def run_tmux(args: argparse.Namespace) -> int:
         subprocess.check_call(tmux_cmd(socket_path, "send-keys", "-t", target, "Enter"))
         time.sleep(1.0)
 
-    if prompt:
+    if prompt and not args.resume:
         tmux_wait_for_any_text(
             socket_path,
             target,
@@ -468,6 +473,9 @@ def run_tmux(args: argparse.Namespace) -> int:
         )
         time.sleep(0.2)
         tmux_paste_prompt(socket_path, target, prompt)
+
+    if args.resume:
+        _save_thread_id(args.resume, args)
 
     print(f"Started codex-agent in tmux session: {session}")
     print(f"To monitor: tmux -S {shlex.quote(socket_path)} attach -t {shlex.quote(session)}")
