@@ -388,6 +388,11 @@ def run_tmux(args: argparse.Namespace) -> int:
         "CODING_AGENT_WORKDIR": os.environ.get("CODING_AGENT_WORKDIR", ""),
         "FEISHU_TARGET": os.environ.get("FEISHU_TARGET", ""),
         "CDP_PORT": os.environ.get("CDP_PORT", ""),
+        # Codex command execution uses the restricted "core" inheritance
+        # policy. Preserve the non-secret user-systemd connection contract
+        # for workers that manage run-scoped services.
+        "XDG_RUNTIME_DIR": os.environ.get("XDG_RUNTIME_DIR", ""),
+        "DBUS_SESSION_BUS_ADDRESS": os.environ.get("DBUS_SESSION_BUS_ADDRESS", ""),
     }
     for var_name, var_val in coding_agent_vars.items():
         if var_val:
