@@ -295,13 +295,20 @@ def compact_tmux_prompt(prompt: str | None) -> str | None:
 
 
 def tmux_paste_prompt(socket_path: str, target: str, prompt: str) -> None:
-    with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".txt", encoding="utf-8") as f:
+    tmp_dir = SCRIPT_DIR / "tmp"
+    tmp_dir.mkdir(exist_ok=True)
+    with tempfile.NamedTemporaryFile(mode="w", dir=tmp_dir, delete=False, suffix=".txt", encoding="utf-8") as f:
         f.write(prompt)
         temp_file = f.name
 
+    buffer_name = f"codex-{Path(temp_file).name}"
     try:
-        subprocess.check_call(tmux_cmd(socket_path, "load-buffer", temp_file))
-        subprocess.check_call(tmux_cmd(socket_path, "paste-buffer", "-d", "-t", target))
+        subprocess.check_call(tmux_cmd(socket_path, "load-buffer", "-b", buffer_name, temp_file))
+        try:
+            subprocess.check_call(tmux_cmd(socket_path, "paste-buffer", "-b", buffer_name, "-d", "-t", target))
+        except subprocess.CalledProcessError:
+            subprocess.run(tmux_cmd(socket_path, "delete-buffer", "-b", buffer_name), check=False)
+            raise
         paste_wait_s = min(1.5, 0.35 + (len(prompt) / 6000.0))
         time.sleep(paste_wait_s)
         subprocess.check_call(tmux_cmd(socket_path, "send-keys", "-t", target, "Enter"))
